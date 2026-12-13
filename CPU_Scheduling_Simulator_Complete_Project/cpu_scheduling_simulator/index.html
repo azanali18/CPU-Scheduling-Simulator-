@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="An interactive CPU scheduling learning simulator for FCFS, non-preemptive SJF and Round Robin.">
+  <title>CPU Scheduling Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="scheduler.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#main" aria-label="CPU Scheduling Simulator home">
+        <span class="brand-mark" aria-hidden="true">CPU</span>
+        <span class="brand-copy">
+          <strong>CPU Scheduling</strong>
+          <small>Interactive Simulator</small>
+        </span>
+      </a>
+      <div class="topbar-meta">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Single-core model</span>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">OPERATING SYSTEMS • LEARNING TOOL</p>
+          <h1>Understand CPU scheduling <span>visually.</span></h1>
+          <p class="hero-description">Add processes, choose a scheduling algorithm, and compare how the CPU executes each process.</p>
+        </div>
+        <div class="hero-chip" aria-label="Three scheduling algorithms">
+          <span class="chip-number">03</span>
+          <span>Scheduling<br>algorithms</span>
+        </div>
+      </section>
+
+      <section class="workspace-grid" aria-label="Simulator controls">
+        <section class="panel process-panel" aria-labelledby="process-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">STEP 01</p>
+              <h2 id="process-heading">Add processes</h2>
+            </div>
+            <span class="count-pill" id="process-count">0 / 20</span>
+          </div>
+
+          <form id="process-form" novalidate>
+            <div class="form-grid">
+              <label class="field">
+                <span>Process ID</span>
+                <input id="process-id" name="processId" type="text" maxlength="8" placeholder="e.g. P1" autocomplete="off" required>
+              </label>
+              <label class="field">
+                <span>Arrival time</span>
+                <input id="arrival-time" name="arrivalTime" type="number" min="0" step="1" placeholder="e.g. 0" required>
+              </label>
+              <label class="field">
+                <span>Burst time</span>
+                <input id="burst-time" name="burstTime" type="number" min="1" step="1" placeholder="e.g. 5" required>
+              </label>
+            </div>
+            <p class="field-hint">Arrival time must be 0 or greater. Burst time must be a positive whole number.</p>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit"><span aria-hidden="true">＋</span> Add process</button>
+              <button class="button button-text" type="button" id="load-sample">Load sample data</button>
+            </div>
+            <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="table-wrap">
+            <table class="process-table">
+              <thead>
+                <tr>
+                  <th scope="col">Process</th>
+                  <th scope="col">Arrival</th>
+                  <th scope="col">Burst</th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="process-table-body">
+                <tr class="empty-row"><td colspan="4">No processes added yet. Add a process or load the sample data.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="panel-footer">
+            <span class="storage-indicator" id="storage-status"><span class="storage-icon" aria-hidden="true">●</span> Saving in this browser</span>
+            <button class="button button-danger-text" id="clear-processes" type="button">Clear all</button>
+          </div>
+        </section>
+
+        <section class="panel settings-panel" aria-labelledby="settings-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">STEP 02</p>
+              <h2 id="settings-heading">Simulation settings</h2>
+            </div>
+            <span class="settings-icon" aria-hidden="true">⚙</span>
+          </div>
+
+          <label class="field field-spaced" for="algorithm-select">
+            <span>Scheduling algorithm</span>
+            <select id="algorithm-select">
+              <option value="FCFS">First Come First Served (FCFS)</option>
+              <option value="SJF">Shortest Job First (SJF)</option>
+              <option value="RR">Round Robin (RR)</option>
+            </select>
+          </label>
+
+          <div class="algorithm-note" id="algorithm-note">
+            <strong>FCFS</strong>
+            <p>Processes run in order of arrival. Once a process starts, it runs until completion.</p>
+          </div>
+
+          <div class="field field-spaced quantum-field" id="quantum-field" hidden>
+            <label for="time-quantum">Time quantum</label>
+            <input id="time-quantum" type="number" min="1" step="1" value="2">
+            <small>Each ready process can use the CPU for up to this number of time units per turn.</small>
+          </div>
+
+          <div class="settings-divider"></div>
+          <div class="scope-note">
+            <span class="scope-icon" aria-hidden="true">i</span>
+            <p><strong>Project model:</strong> single-core scheduling, up to 20 processes. SJF is non-preemptive.</p>
+          </div>
+          <button class="button button-run" type="button" id="run-simulation"><span aria-hidden="true">▶</span> Run simulation</button>
+          <p class="run-message" id="run-message" role="alert" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <section class="results-section" id="results-section" aria-labelledby="results-heading" hidden>
+        <div class="results-title-row">
+          <div>
+            <p class="section-kicker">STEP 03</p>
+            <h2 id="results-heading">Simulation results</h2>
+            <p class="results-subtitle" id="results-summary">Results for the selected scheduling algorithm.</p>
+          </div>
+          <button class="button button-outline" id="print-results" type="button">Print results</button>
+        </div>
+
+        <section class="panel gantt-panel" aria-labelledby="gantt-heading">
+          <div class="subpanel-heading">
+            <div>
+              <h3 id="gantt-heading">Gantt chart</h3>
+              <p>Each block shows when a process uses the CPU.</p>
+            </div>
+            <span class="chart-legend"><span class="legend-swatch process-swatch"></span> Process <span class="legend-swatch idle-swatch"></span> CPU idle</span>
+          </div>
+          <div class="gantt-scroll">
+            <div class="gantt-chart" id="gantt-chart" aria-label="Gantt chart of process execution"></div>
+          </div>
+          <div class="timeline-caption"><span>Timeline (time units)</span><span id="total-time-label"></span></div>
+        </section>
+
+        <div class="metric-grid" aria-label="Average performance metrics">
+          <article class="metric-card">
+            <span class="metric-label">Average waiting time</span>
+            <strong id="average-waiting">0.00</strong>
+            <span class="metric-unit">time units</span>
+          </article>
+          <article class="metric-card metric-card-accent">
+            <span class="metric-label">Average turnaround time</span>
+            <strong id="average-turnaround">0.00</strong>
+            <span class="metric-unit">time units</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Processes completed</span>
+            <strong id="completed-count">0</strong>
+            <span class="metric-unit">processes</span>
+          </article>
+        </div>
+
+        <section class="panel metrics-panel" aria-labelledby="metrics-heading">
+          <div class="subpanel-heading">
+            <div>
+              <h3 id="metrics-heading">Process performance</h3>
+              <p>All times are measured in time units.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th scope="col">Process</th>
+                  <th scope="col">Arrival time</th>
+                  <th scope="col">Burst time</th>
+                  <th scope="col">Completion time</th>
+                  <th scope="col">Turnaround time</th>
+                  <th scope="col">Waiting time</th>
+                </tr>
+              </thead>
+              <tbody id="results-table-body"></tbody>
+            </table>
+          </div>
+          <p class="calculation-note">Turnaround time = Completion time − Arrival time. Waiting time = Turnaround time − Burst time.</p>
+        </section>
+      </section>
+
+      <section class="learning-strip" aria-label="How to use the simulator">
+        <div class="learning-icon" aria-hidden="true">?</div>
+        <div>
+          <strong>How to use the simulator</strong>
+          <p>1. Add at least one process. 2. Choose an algorithm. 3. Enter a time quantum for Round Robin. 4. Run the simulation and compare the results.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>CPU Scheduling Simulator</span>
+      <span>Educational single-core model · HTML, CSS and JavaScript</span>
+    </footer>
+  </div>
+</body>
+</html>
